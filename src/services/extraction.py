@@ -82,17 +82,18 @@ def check_valid_activity_after_text(extracted_fields: dict):
 
     error_message = ""
 
-    if (
+    # 필터링 기준을 중요도 순으로 나열해 여러 기준을 미충족할 때 더 중요한 것 하나만 에러메시지로 표시
+    if activity_kind == ActivityKindEnum.INVALID_ACTIVITY:
+        error_message = "공모전 및 대외활동에 해당하지 않습니다."
+    elif target_participants == TargetParticipantsEnum.NONE:
+        error_message = "대학(원)생이 참가할 수 없는 활동입니다."
+    elif is_team == False:
+        error_message = "팀으로 참가할 수 없는 활동입니다."
+    elif (
         application_end_at is not None
         and application_end_at < datetime.now(settings.TIMEZONE).date()
     ):
         error_message = "마감일이 지난 활동입니다."
-    elif target_participants == TargetParticipantsEnum.NONE:
-        error_message = "대학(원)생이 참가할 수 없는 활동입니다."
-    elif activity_kind == ActivityKindEnum.INVALID_ACTIVITY:
-        error_message = "공모전 및 대외활동에 해당하지 않습니다."
-    elif is_team == False:
-        error_message = "팀으로 참가할 수 없는 활동입니다."
 
     if error_message:
         logger.info(f"[필터링됨] {extracted_fields}")
