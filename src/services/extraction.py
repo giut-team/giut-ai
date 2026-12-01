@@ -103,14 +103,10 @@ def check_valid_activity_after_text(extracted_fields: dict):
 def check_valid_activity_after_image(extracted_fields: dict):
     check_valid_activity_after_text(extracted_fields)
 
-    application_end_at = extracted_fields.get("application_end_at", None)
-    is_team = extracted_fields.get("is_team", None)
-
     error_message = ""
 
-    if not application_end_at:
-        error_message = "신청 마감일 정보를 찾을 수 없습니다."
-    elif not is_team:
+    is_team = extracted_fields.get("is_team", None)
+    if not is_team:
         error_message = "팀으로 참가할 수 없는 활동입니다."
 
     if error_message:
