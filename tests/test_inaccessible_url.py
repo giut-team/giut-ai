@@ -9,7 +9,7 @@ import requests
 from src.api import router as router_module
 from src.api.exceptions import register_exception_handlers
 from src.parsers.html_parser import HtmlParser, InaccessibleURLError
-from src.services.extraction import InvalidContestError, check_valid_activity_after_text
+from src.services.extraction import InvalidContestError, check_valid_activity
 
 INVALID_URL_RESPONSE = {"detail": "잘못된 형식의 url입니다."}
 
@@ -136,7 +136,9 @@ def post_extract(client, url):
         ("https://www.contestkorea.com/sub/view.php?str_no=1", "parse_contest_korea"),
     ],
 )
-def test_site_parser_connection_error_returns_400(monkeypatch, client, url, parser_name):
+def test_site_parser_connection_error_returns_400(
+    monkeypatch, client, url, parser_name
+):
     def fake_parse(url):
         raise requests.HTTPError("404 Client Error")
 
@@ -174,7 +176,7 @@ def test_invalid_contest_returns_400_with_message(monkeypatch, client):
 
 def test_invalid_contest_from_validation_function_returns_400(monkeypatch, client):
     async def fake_run_pipeline(url):
-        check_valid_activity_after_text({"is_team": False})
+        check_valid_activity({"is_team": False})
 
     monkeypatch.setattr(router_module, "run_pipeline", fake_run_pipeline)
 

@@ -13,8 +13,7 @@ from src.config import settings
 from src.services.constants import UrlType
 from src.services.extraction import (
     InvalidContestError,
-    check_valid_activity_after_text,
-    check_valid_activity_after_image,
+    check_valid_activity,
     filter_official_url,
 )
 from src.llm.field_extractor import extract_fields_from_text, extract_fields_from_images
@@ -114,7 +113,7 @@ async def extract_uos_page(page: dict) -> dict:
         },
     ]
 
-    check_valid_activity_after_text(extracted_fields)
+    check_valid_activity(extracted_fields)
 
     missing_keys = [key for key, value in extracted_fields.items() if value is None]
     if missing_keys:
@@ -125,7 +124,7 @@ async def extract_uos_page(page: dict) -> dict:
             if value is not None:
                 extracted_fields[key] = value
 
-    check_valid_activity_after_image(extracted_fields)
+    check_valid_activity(extracted_fields)
 
     if not extracted_fields["category"]:
         # 카테고리 분류에 실패했을 경우 '기타'로 분류
@@ -243,7 +242,7 @@ async def extract_contest_korea_page(page: dict) -> dict:
     for key, value in extracted_missing_fields.items():
         extracted_fields[key] = value
 
-    check_valid_activity_after_text(extracted_fields)
+    check_valid_activity(extracted_fields)
 
     missing_keys = [key for key, value in extracted_fields.items() if value is None]
     if missing_keys:
@@ -256,7 +255,7 @@ async def extract_contest_korea_page(page: dict) -> dict:
             if value is not None:
                 extracted_fields[key] = value
 
-    check_valid_activity_after_image(extracted_fields)
+    check_valid_activity(extracted_fields)
 
     if not extracted_fields["category"]:
         # 카테고리 분류에 실패했을 경우 '기타'로 분류
@@ -280,9 +279,7 @@ async def collect_contest_korea(
         )
     )
     new_last_str_nos = {
-        name: max(
-            [last_str_nos[name], *(contest_korea_str_no(url) for url in urls)]
-        )
+        name: max([last_str_nos[name], *(contest_korea_str_no(url) for url in urls)])
         for name, urls in zip(names, url_lists)
     }
     detail_urls = list(dict.fromkeys(url for urls in url_lists for url in urls))
