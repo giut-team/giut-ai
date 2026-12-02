@@ -23,6 +23,7 @@ CATEGORY_MAPPINGS = {
     "사진•영상•영화제": [CategoryEnum.PHOTO_CONTENTS],
     "아이디어•건축•창업": [CategoryEnum.IDEA],
     "요리•뷰티•배우•오디션": [CategoryEnum.CULTURE_ARTS],
+    "The 다양한 분야": None,
 }
 
 
@@ -160,10 +161,10 @@ def _activity_kind(title: str, collect_source: str) -> ActivityKindEnum:
     #         return ActivityKindEnum.CONTEST
 
     # elif collect_source == "activity":
-        for activity_kind in ActivityKindEnum:
-            if title.find(activity_kind.value) != -1:
-                return activity_kind
-        return None
+    for activity_kind in ActivityKindEnum:
+        if title.find(activity_kind.value) != -1:
+            return activity_kind
+    return None
 
 
 def _category(category: str, collect_source: str) -> list[CategoryEnum] | None:

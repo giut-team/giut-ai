@@ -73,7 +73,7 @@ def get_models():
     return scaler, text_classifier, image_classifier
 
 
-def check_valid_activity_after_text(extracted_fields: dict):
+def check_valid_activity(extracted_fields: dict):
     """참여할 수 없는 활동이거나 팀 참가가 불가능한 경우 필터링 함수"""
     application_end_at = extracted_fields.get("application_end_at", None)
     target_participants = extracted_fields.get("target_participants", None)
@@ -82,35 +82,18 @@ def check_valid_activity_after_text(extracted_fields: dict):
 
     error_message = ""
 
-    if (
+    # 필터링 기준을 중요도 순으로 나열해 여러 기준을 미충족할 때 더 중요한 것 하나만 에러메시지로 표시
+    if activity_kind == ActivityKindEnum.INVALID_ACTIVITY:
+        error_message = "공모전 및 대외활동에 해당하지 않습니다."
+    elif target_participants == TargetParticipantsEnum.NONE:
+        error_message = "대학(원)생이 참가할 수 없는 활동입니다."
+    elif is_team == False:
+        error_message = "팀으로 참가할 수 없는 활동입니다."
+    elif (
         application_end_at is not None
         and application_end_at < datetime.now(settings.TIMEZONE).date()
     ):
         error_message = "마감일이 지난 활동입니다."
-    elif target_participants == TargetParticipantsEnum.NONE:
-        error_message = "대학(원)생이 참가할 수 없는 활동입니다."
-    elif activity_kind == ActivityKindEnum.INVALID_ACTIVITY:
-        error_message = "공모전 및 대외활동에 해당하지 않습니다."
-    elif is_team == False:
-        error_message = "팀으로 참가할 수 없는 활동입니다."
-
-    if error_message:
-        logger.info(f"[필터링됨] {extracted_fields}")
-        raise InvalidContestError(error_message)
-
-
-def check_valid_activity_after_image(extracted_fields: dict):
-    check_valid_activity_after_text(extracted_fields)
-
-    application_end_at = extracted_fields.get("application_end_at", None)
-    is_team = extracted_fields.get("is_team", None)
-
-    error_message = ""
-
-    if not application_end_at:
-        error_message = "신청 마감일 정보를 찾을 수 없습니다."
-    elif not is_team:
-        error_message = "팀으로 참가할 수 없는 활동입니다."
 
     if error_message:
         logger.info(f"[필터링됨] {extracted_fields}")
@@ -326,7 +309,7 @@ async def run_pipeline(url: str, use_classifier: bool = True):
         },
     ]  # 수집 경로 및 공식 홈페이지 URL 추가
 
-    check_valid_activity_after_text(extracted_fields)
+    check_valid_activity(extracted_fields)
 
     missing_keys = [key for key, value in extracted_fields.items() if value is None]
 
@@ -362,7 +345,7 @@ async def run_pipeline(url: str, use_classifier: bool = True):
             if value is not None:
                 extracted_fields[key] = value
 
-    check_valid_activity_after_image(extracted_fields)
+    check_valid_activity(extracted_fields)
 
     if not extracted_fields["category"]:
         # 카테고리 분류에 실패했을 경우 '기타'로 분류
