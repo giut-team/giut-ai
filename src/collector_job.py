@@ -14,8 +14,8 @@ from src.services.collector import (
 
 logger = logging.getLogger(__name__)
 
-COLLECT_HOURS = (0, 12)  # 서울 기준 00시, 12시에 수집
-COLLECT_INTERVAL = timedelta(hours=12)
+COLLECT_HOURS = (0,)  # 서울 기준 00시, 12시에 수집
+COLLECT_INTERVAL = timedelta(hours=24)
 
 
 def _next_run_at(now: datetime) -> datetime:
