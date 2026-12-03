@@ -81,10 +81,52 @@ def _host_organization(value: str | None) -> str | None:
 
 
 def _total_prize_amount(prize: str | None) -> int | None:
-    if not prize:
+    prize = prize.strip()
+    if not prize or prize == "없음":
         return None
     match = re.search(r"총\s*상금\s*[:：]?\s*([\d,]+)\s*만\s*원", prize)
     return int(match.group(1).replace(",", "")) * 10_000 if match else None
+
+
+def _prize_info(prize: str | None) -> str | None:
+    prize = prize.strip()
+    if not prize or prize == "없음":
+        return None
+
+    # 상금(...) 또는 기타(...), 기타 : ... 에서 실제 상금 내용만 추출
+    exclude_prefix = {r"^상(\s*)?금(\s*)?", r"^기(\s*)?타(\s*)?"}
+    for prefix in exclude_prefix:
+        normalized = re.sub(prefix, "", prize)
+    if normalized.startswith("("):
+        normalized = normalized.lstrip("(").rstrip(")")
+
+    return normalized.strip()
+
+
+def _target_participants(target_text: str) -> TargetParticipantsEnum | None:
+    target_list = [t.strip() for t in target_text.split(",")]
+    if all(target in {"대학생", "대학원생"} for target in target_list):
+        return TargetParticipantsEnum.UNIV_ONLY
+    elif any(target in {"누구나", "대학생", "일반인"} for target in target_list):
+        return TargetParticipantsEnum.ALL
+    elif any(target.find("해당자") != -1 for target in target_list):
+        return None
+    else:
+        return TargetParticipantsEnum.NONE
+
+
+def _activity_kind(title: str) -> ActivityKindEnum | None:
+    for activity_kind in ActivityKindEnum:
+        if title.find(activity_kind.value) != -1:
+            return activity_kind
+    return None
+
+
+def _category(category: str, collect_source: str) -> list[CategoryEnum] | None:
+    if collect_source == "contest":
+        return CATEGORY_MAPPINGS[category]
+    elif collect_source == "activity":
+        return None
 
 
 def _detail(
@@ -143,38 +185,6 @@ def _detail(
     return full_text or None, image_links
 
 
-def _target_participants(target_text: str) -> TargetParticipantsEnum:
-    target_list = [t.strip() for t in target_text.split(",")]
-    if all(target in {"대학생", "대학원생"} for target in target_list):
-        return TargetParticipantsEnum.UNIV_ONLY
-    elif any(target in {"누구나", "대학생", "일반인"} for target in target_list):
-        return TargetParticipantsEnum.ALL
-    else:
-        return TargetParticipantsEnum.NONE
-
-
-def _activity_kind(title: str, collect_source: str) -> ActivityKindEnum:
-    # if collect_source == "contest":
-    #     if title.find("대회") != -1:
-    #         return ActivityKindEnum.COMPETITION
-    #     else:
-    #         return ActivityKindEnum.CONTEST
-
-    # elif collect_source == "activity":
-    for activity_kind in ActivityKindEnum:
-        if title.find(activity_kind.value) != -1:
-            return activity_kind
-    return None
-
-
-def _category(category: str, collect_source: str) -> list[CategoryEnum] | None:
-    if collect_source == "contest":
-        return CATEGORY_MAPPINGS[category]
-
-    elif collect_source == "activity":
-        return None
-
-
 def parse_contest_korea_html(
     html: str | bytes, base_url: str, collect_source: str
 ) -> dict:
@@ -230,15 +240,12 @@ def parse_contest_korea_html(
             _text(field("주최기관", "주최", "주최 . 주관"))
         ),
         "target_participants": target_participants,
-        "is_for_enrolled_only": (
-            target_participants == TargetParticipantsEnum.UNIV_ONLY
-        ),
         "activity_kind": _activity_kind(title, collect_source),
         "category": _category(category, collect_source),
         "application_start_at": application_start_at,
         "application_end_at": application_end_at,
         "total_prize_amount": _total_prize_amount(prize),
-        "prize": prize,
+        "prize_info": _prize_info(prize),
         "full_text": full_text,
         "main_image_link": main_image_link,
         "detail_image_links": detail_image_links,
