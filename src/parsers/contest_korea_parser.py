@@ -81,7 +81,7 @@ def _host_organization(value: str | None) -> str | None:
 
 
 def _total_prize_amount(prize: str | None) -> int | None:
-    prize = prize.strip()
+    prize = (prize or "").strip()
     if not prize or prize == "없음":
         return None
     match = re.search(r"총\s*상금\s*[:：]?\s*([\d,]+)\s*만\s*원", prize)
@@ -89,18 +89,19 @@ def _total_prize_amount(prize: str | None) -> int | None:
 
 
 def _prize_info(prize: str | None) -> str | None:
-    prize = prize.strip()
+    prize = (prize or "").strip()
     if not prize or prize == "없음":
         return None
-
-    # 상금(...) 또는 기타(...), 기타 : ... 에서 실제 상금 내용만 추출
-    exclude_prefix = {r"^상(\s*)?금(\s*)?", r"^기(\s*)?타(\s*)?"}
-    for prefix in exclude_prefix:
-        normalized = re.sub(prefix, "", prize)
-    if normalized.startswith("("):
-        normalized = normalized.lstrip("(").rstrip(")")
-
-    return normalized.strip()
+    # 상금(총상금 : 00만원 / 1위 : 00만원) → 괄호 안만
+    m = re.fullmatch(r"상\s*금\s*\((.*)\)", prize)
+    if m:
+        return m.group(1).strip()
+    # 기타 :... → '기타 :' 뒷부분만
+    m = re.fullmatch(r"기\s*타\s*[:：]\s*(.*)", prize)
+    if m:
+        return m.group(1).strip()
+    # 상금+상품(...), 상품(...), 상장 등은 그대로
+    return prize
 
 
 def _target_participants(target_text: str) -> TargetParticipantsEnum | None:
