@@ -14,8 +14,8 @@ from src.services.collector import (
 
 logger = logging.getLogger(__name__)
 
-COLLECT_HOURS = (0,)  # 서울 기준 00시, 12시에 수집
-COLLECT_INTERVAL = timedelta(hours=24)
+COLLECT_HOURS = (0, 12)  # 서울 기준 00시, 12시에 수집
+COLLECT_INTERVAL = timedelta(hours=12)
 
 
 def _next_run_at(now: datetime) -> datetime:
@@ -41,7 +41,9 @@ def _load_contest_korea_state(window_start: datetime) -> dict[str, int]:
     except FileNotFoundError:
         saved = {}
     except (OSError, ValueError, AttributeError):
-        logger.exception("수집 상태 파일을 읽을 수 없음: %s", settings.COLLECTOR_STATE_PATH)
+        logger.exception(
+            "수집 상태 파일을 읽을 수 없음: %s", settings.COLLECTOR_STATE_PATH
+        )
         saved = {}
 
     return {

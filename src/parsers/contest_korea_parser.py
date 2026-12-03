@@ -240,7 +240,7 @@ def parse_contest_korea_html(
             _text(field("주최기관", "주최", "주최 . 주관"))
         ),
         "target_participants": target_participants,
-        "activity_kind": _activity_kind(title, collect_source),
+        "activity_kind": _activity_kind(title),
         "category": _category(category, collect_source),
         "application_start_at": application_start_at,
         "application_end_at": application_end_at,
